@@ -552,7 +552,8 @@ export default class Compressor {
    * @returns {Promise<File|Blob>} Resolves with the compressed image.
    */
   static compress(file, options) {
-    options = options ?? {};
+    // Includes hooks set through `setDefaults()`, which the wrappers below replace
+    const { success, error } = { ...DEFAULTS, ...options };
 
     return new Promise((resolve, reject) => {
       new Compressor(file, {
@@ -560,11 +561,11 @@ export default class Compressor {
         // Settling first keeps a throwing hook from leaving the promise pending
         success(result) {
           resolve(result);
-          options.success?.call(this, result);
+          success?.call(this, result);
         },
         error(err) {
           reject(err);
-          options.error?.call(this, err);
+          error?.call(this, err);
         },
       });
     });

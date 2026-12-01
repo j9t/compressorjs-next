@@ -47,6 +47,28 @@ describe('compress', () => {
     expect(hookError).toBeInstanceOf(Error);
   });
 
+  it('Still calls `success` and `error` hooks set as defaults', async () => {
+    const image = await loadImageAsBlob(TEST_IMAGE);
+    const calls = [];
+
+    Compressor.setDefaults({
+      success() {
+        calls.push('success');
+      },
+      error() {
+        calls.push('error');
+      },
+    });
+
+    try {
+      await Compressor.compress(image);
+      await Compressor.compress(new Blob(['Hello, World!'])).catch(() => {});
+      expect(calls).toEqual(['success', 'error']);
+    } finally {
+      Compressor.setDefaults({ success: null, error: null });
+    }
+  });
+
   it('Rejects when a hook throws', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 

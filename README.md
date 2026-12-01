@@ -98,10 +98,15 @@ document.getElementById('file').addEventListener('change', async (event) => {
     // The third parameter is required for the server
     formData.append('file', result, result.name);
 
-    await fetch('/path/to/upload', {
+    const response = await fetch('/path/to/upload', {
       method: 'POST',
       body: formData,
     });
+
+    if (!response.ok) {
+      throw new Error(`Upload failed with status ${response.status}`);
+    }
+
     console.log('Upload success');
   } catch (err) {
     console.log(err.message);
