@@ -282,6 +282,14 @@ describe('utilities', () => {
       expect([...result]).toEqual([...new Uint8Array(buffer)]);
     });
 
+    it('Returns the data unchanged when any segment runs past the end', () => {
+      const app1Broken = Uint8Array.from([0xFF, 0xE1, 0xFF, 0xFF, 0x00, 0x00]);
+      const buffer = buildJpeg([app1Broken]);
+      const result = insertExif(buffer, jpegSegment(0xE1, exifPayload(1)));
+
+      expect([...result]).toEqual([...new Uint8Array(buffer)]);
+    });
+
     it('Returns non-JPEG data unchanged', () => {
       const buffer = new Uint8Array([0x89, 0x50, 0x4E, 0x47]).buffer;
       const result = insertExif(buffer, jpegSegment(0xE1, exifPayload(1)));
