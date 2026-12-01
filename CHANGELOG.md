@@ -4,6 +4,31 @@ All notable changes to Compressor.js Next are documented in this file, which is 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-12-01
+
+### Fixed
+
+* Fixed `abort()` firing the `error` hook after the compression had already succeeded or failed
+* Fixed a `mimeType` set through `Compressor.setDefaults()` being overridden by `convertTypes` and `convertSize`, which converted the image to JPEG anyway
+* Fixed output files from extensionless names (like “photo”) not getting an extension when the type changed
+* Fixed `new Compressor()` throwing `ReferenceError: Image is not defined` outside the browser’s main thread (as in Node or a Web Worker), rather than reporting the missing support through the `error` hook
+* Fixed `retainExif` silently dropping the Exif data when the canvas output does not start with a JFIF segment, and keeping a second, outdated Exif segment when the canvas output already carries one (as in WebKit)
+* Fixed errors thrown in the `beforeDraw` and `drew` hooks escaping uncaught instead of reaching the `error` hook
+* Fixed errors from building the Exif output being reported as failures to read the compressed image
+
+### Added
+
+* Added `Compressor.compress(file, options)`, which returns a promise resolving with the compressed image (the `success` and `error` hooks still run)
+* Added a `signal` option taking an `AbortSignal`, to abort the compression process (including through `Compressor.compress()`)
+* Declared `this` as the compressor instance in the hook types, as well as the instance’s `file`, `options`, `aborted`, and `result` properties
+
+### Changed
+
+* Sped up reading Exif data, which is now collected as one `Uint8Array` rather than byte by byte
+* Changed the README to install the package as a regular rather than a development dependency, and to show the promise API and `fetch()` in the main example
+* Renamed the tests to describe behavior in the third person
+* Moved the demo site from docs/ to site/, now built with Vite under a strict Content Security Policy, without third-party scripts (Vue and the comparison slider were replaced by plain JavaScript), and with fixes for stale results when changing options quickly, misleading `mimeType` and `convertTypes` defaults, and the input image’s download label, plus a new demo image and an actual-size (1:1) comparison view
+
 ## [3.0.1] - 2026-10-02
 
 ### Changed

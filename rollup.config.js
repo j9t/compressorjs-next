@@ -26,12 +26,6 @@ export default {
       format: 'esm',
       sourcemap: true,
     },
-    {
-      banner,
-      file: `docs/setup/${fileName}.esm.js`,
-      format: 'esm',
-      sourcemap: true,
-    },
   ],
   plugins: [
     nodeResolve(),

@@ -6,7 +6,7 @@ export default [
     ignores: [
       'coverage/**',
       'dist/**',
-      'docs/setup/**',
+      'site/build/**',
       '*.config.js',
       '*.config.cjs'
     ],
@@ -19,6 +19,10 @@ export default [
       'no-param-reassign': 'off',
       'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
+  },
+  {
+    files: ['site/**/*.js'],
+    languageOptions: { globals: globals.browser },
   },
   {
     // Runs in the browser, via Vitest browser mode

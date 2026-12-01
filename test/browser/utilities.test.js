@@ -3,7 +3,6 @@ import {
   utilities,
   loadImageAsBlob,
   TEST_IMAGE,
-  TEST_IMAGE_PNG,
   buildJpeg,
   jpegSegment,
   exifPayload,
@@ -28,26 +27,26 @@ const {
 
 describe('utilities', () => {
   describe('isPositiveNumber', () => {
-    it('should return true for positive numbers', () => {
+    it('Returns true for positive numbers', () => {
       expect(isPositiveNumber(1)).toBe(true);
       expect(isPositiveNumber(0.5)).toBe(true);
       expect(isPositiveNumber(100)).toBe(true);
     });
 
-    it('should return false for zero', () => {
+    it('Returns false for zero', () => {
       expect(isPositiveNumber(0)).toBe(false);
     });
 
-    it('should return false for negative numbers', () => {
+    it('Returns false for negative numbers', () => {
       expect(isPositiveNumber(-1)).toBe(false);
       expect(isPositiveNumber(-0.5)).toBe(false);
     });
 
-    it('should return false for Infinity', () => {
+    it('Returns false for Infinity', () => {
       expect(isPositiveNumber(Infinity)).toBe(false);
     });
 
-    it('should return false for null and undefined', () => {
+    it('Returns false for null and undefined', () => {
       expect(isPositiveNumber(null)).toBe(false);
       expect(isPositiveNumber(undefined)).toBe(false);
       expect(isPositiveNumber(NaN)).toBe(false);
@@ -55,20 +54,20 @@ describe('utilities', () => {
   });
 
   describe('isImageType', () => {
-    it('should return true for valid image MIME types', () => {
+    it('Returns true for valid image MIME types', () => {
       expect(isImageType('image/jpeg')).toBe(true);
       expect(isImageType('image/png')).toBe(true);
       expect(isImageType('image/webp')).toBe(true);
       expect(isImageType('image/gif')).toBe(true);
     });
 
-    it('should return false for non-image MIME types', () => {
+    it('Returns false for non-image MIME types', () => {
       expect(isImageType('text/plain')).toBe(false);
       expect(isImageType('application/json')).toBe(false);
       expect(isImageType('video/mp4')).toBe(false);
     });
 
-    it('should return false for invalid values', () => {
+    it('Returns false for invalid values', () => {
       expect(isImageType('')).toBe(false);
       expect(isImageType('image')).toBe(false);
       expect(isImageType(null)).toBe(false);
@@ -76,39 +75,39 @@ describe('utilities', () => {
   });
 
   describe('imageTypeToExtension', () => {
-    it('should convert image/jpeg to .jpg', () => {
+    it('Converts image/jpeg to .jpg', () => {
       expect(imageTypeToExtension('image/jpeg')).toBe('.jpg');
     });
 
-    it('should convert image/png to .png', () => {
+    it('Converts image/png to .png', () => {
       expect(imageTypeToExtension('image/png')).toBe('.png');
     });
 
-    it('should convert image/webp to .webp', () => {
+    it('Converts image/webp to .webp', () => {
       expect(imageTypeToExtension('image/webp')).toBe('.webp');
     });
 
-    it('should return empty extension for invalid types', () => {
+    it('Returns empty extension for invalid types', () => {
       expect(imageTypeToExtension('text/plain')).toBe('.');
       expect(imageTypeToExtension('')).toBe('.');
     });
   });
 
   describe('resetOrientation', () => {
-    it('should return undefined for non-JPEG data', () => {
+    it('Returns undefined for non-JPEG data', () => {
       const buffer = new Uint8Array([0x89, 0x50, 0x4E, 0x47]).buffer; // PNG signature
 
       expect(resetOrientation(buffer)).toBeUndefined();
     });
 
-    it('should return the original orientation and reset it to 1', () => {
+    it('Returns the original orientation and resets it to 1', () => {
       const buffer = buildJpeg([jpegSegment(0xE1, exifPayload(6))]);
 
       expect(resetOrientation(buffer)).toBe(6);
       expect(readOrientation(getExif(buffer))).toBe(1);
     });
 
-    it('should reset the orientation when an XMP APP1 segment comes first', () => {
+    it('Resets the orientation when an XMP APP1 segment comes first', () => {
       const buffer = buildJpeg([
         jpegSegment(0xE1, xmpPayload()),
         jpegSegment(0xE1, exifPayload(6)),
@@ -118,7 +117,7 @@ describe('utilities', () => {
       expect(readOrientation(getExif(buffer))).toBe(1);
     });
 
-    it('should reset the orientation when an earlier segment’s payload contains FF E1', () => {
+    it('Resets the orientation when an earlier segment’s payload contains FF E1', () => {
       const buffer = buildJpeg([
         jpegSegment(0xE2, [0x49, 0x43, 0x43, 0x00, 0xFF, 0xE1, 0x00, 0x20]),
         jpegSegment(0xE1, exifPayload(6)),
@@ -128,7 +127,7 @@ describe('utilities', () => {
       expect(readOrientation(getExif(buffer))).toBe(1);
     });
 
-    it('should reset the orientation when `0xFF` fill bytes precede the marker', () => {
+    it('Resets the orientation when `0xFF` fill bytes precede the marker', () => {
       const buffer = buildJpeg([
         Uint8Array.from([0xFF, 0xFF]),
         jpegSegment(0xE1, exifPayload(6)),
@@ -138,7 +137,7 @@ describe('utilities', () => {
       expect(readOrientation(getExif(buffer))).toBe(1);
     });
 
-    it('should reset the orientation past a standalone marker carrying no length', () => {
+    it('Resets the orientation past a standalone marker carrying no length', () => {
       const buffer = buildJpeg([
         Uint8Array.from([0xFF, 0x01]), // TEM
         jpegSegment(0xE1, exifPayload(6)),
@@ -148,13 +147,13 @@ describe('utilities', () => {
       expect(readOrientation(getExif(buffer))).toBe(1);
     });
 
-    it('should return undefined for a JPEG without EXIF', () => {
+    it('Returns undefined for a JPEG without EXIF', () => {
       const buffer = buildJpeg([jpegSegment(0xE0, [0x4A, 0x46, 0x49, 0x46, 0x00])]);
 
       expect(resetOrientation(buffer)).toBeUndefined();
     });
 
-    it('should not mistake FF E1 in the scan data for an EXIF segment', () => {
+    it('Does not mistake FF E1 in the scan data for an EXIF segment', () => {
       const buffer = buildJpeg([jpegSegment(0xE0, [0x4A, 0x46, 0x49, 0x46, 0x00])]);
       const uint8 = new Uint8Array(buffer);
 
@@ -166,12 +165,12 @@ describe('utilities', () => {
   });
 
   describe('normalizeDecimalNumber', () => {
-    it('should return the value unchanged for normal numbers', () => {
+    it('Returns the value unchanged for normal numbers', () => {
       expect(normalizeDecimalNumber(1.5)).toBe(1.5);
       expect(normalizeDecimalNumber(100)).toBe(100);
     });
 
-    it('should normalize floating point errors', () => {
+    it('Normalizes floating point errors', () => {
       // 0.1 + 0.2 = 0.30000000000000004 in JavaScript
       const value = 0.30000000000000004;
       const result = normalizeDecimalNumber(value);
@@ -181,35 +180,35 @@ describe('utilities', () => {
   });
 
   describe('getAdjustedSizes', () => {
-    it('should return original sizes when type is none and both dimensions valid', () => {
+    it('Returns original sizes when type is none and both dimensions valid', () => {
       const result = getAdjustedSizes({ aspectRatio: 2, width: 200, height: 100 }, 'none');
 
       expect(result.width).toBe(200);
       expect(result.height).toBe(100);
     });
 
-    it('should calculate height from width when only width is provided', () => {
+    it('Calculates height from width when only width is provided', () => {
       const result = getAdjustedSizes({ aspectRatio: 2, width: 200, height: undefined });
 
       expect(result.width).toBe(200);
       expect(result.height).toBe(100);
     });
 
-    it('should calculate width from height when only height is provided', () => {
+    it('Calculates width from height when only height is provided', () => {
       const result = getAdjustedSizes({ aspectRatio: 2, width: undefined, height: 100 });
 
       expect(result.width).toBe(200);
       expect(result.height).toBe(100);
     });
 
-    it('should contain within bounds for contain type', () => {
+    it('Contains within bounds for contain type', () => {
       const result = getAdjustedSizes({ aspectRatio: 2, width: 100, height: 100 }, 'contain');
 
       expect(result.width).toBe(100);
       expect(result.height).toBe(50);
     });
 
-    it('should cover bounds for cover type', () => {
+    it('Covers bounds for cover type', () => {
       const result = getAdjustedSizes({ aspectRatio: 2, width: 100, height: 100 }, 'cover');
 
       expect(result.width).toBe(200);
@@ -218,57 +217,96 @@ describe('utilities', () => {
   });
 
   describe('getExif', () => {
-    it('should return empty array for non-JPEG data', () => {
+    it('Returns empty bytes for non-JPEG data', () => {
       const buffer = new Uint8Array([0x89, 0x50, 0x4E, 0x47]).buffer; // PNG signature
       const result = getExif(buffer);
 
-      expect(Array.isArray(result)).toBe(true);
+      expect(result).toBeInstanceOf(Uint8Array);
       expect(result.length).toBe(0);
     });
 
-    it('should not read past a truncated JPEG ending in fill bytes', () => {
+    it('Does not read past a truncated JPEG ending in fill bytes', () => {
       const buffer = Uint8Array.from([0xFF, 0xD8, 0xFF, 0xFF, 0xFF, 0xFF]).buffer;
 
       expect(() => getExif(buffer)).not.toThrow();
-      expect(getExif(buffer)).toEqual([]);
+      expect(getExif(buffer).length).toBe(0);
     });
 
-    it('should return empty array for JPEG without EXIF', async () => {
-      const blob = await loadImageAsBlob(TEST_IMAGE_PNG);
-      const arrayBuffer = await blob.arrayBuffer();
-      const result = getExif(arrayBuffer);
+    it('Returns empty bytes for a JPEG without EXIF', () => {
+      const result = getExif(buildJpeg([jpegSegment(0xE0, [0x00, 0x00])]));
 
-      expect(Array.isArray(result)).toBe(true);
+      expect(result).toBeInstanceOf(Uint8Array);
+      expect(result.length).toBe(0);
+    });
+
+    it('Returns every APP1 segment, markers included', () => {
+      const exif = jpegSegment(0xE1, exifPayload(6));
+      const xmp = jpegSegment(0xE1, xmpPayload());
+      const result = getExif(buildJpeg([xmp, exif]));
+
+      expect([...result]).toEqual([...xmp, ...exif]);
     });
   });
 
   describe('insertExif', () => {
-    it('should return original buffer if no APP0 marker', () => {
-      const buffer = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE1]).buffer; // No APP0
-      const result = insertExif(buffer, []);
+    it('Replaces a leading APP0 segment with the EXIF', () => {
+      const app0 = jpegSegment(0xE0, [0x00, 0x00]);
+      const exif = jpegSegment(0xE1, exifPayload(1));
+      const result = insertExif(buildJpeg([app0]), exif);
 
-      expect(result).toBeInstanceOf(Uint8Array);
-      expect(result.length).toBe(4);
+      expect([...result]).toEqual([...new Uint8Array(buildJpeg([exif]))]);
     });
 
-    it('should handle empty exifArray', () => {
-      // Minimal JPEG with APP0
-      const buffer = new Uint8Array([
-        0xFF, 0xD8, // SOI
-        0xFF, 0xE0, // APP0 marker
-        0x00, 0x02, // APP0 length (2 bytes)
-        0xFF, 0xD9, // EOI
-      ]).buffer;
-      const result = insertExif(buffer, []);
+    it('Inserts the EXIF after SOI when there is no APP0 segment', () => {
+      const dqt = jpegSegment(0xDB, [0x00, 0x00]);
+      const exif = jpegSegment(0xE1, exifPayload(1));
+      const result = insertExif(buildJpeg([dqt]), exif);
 
-      expect(result).toBeInstanceOf(Uint8Array);
-      expect(result[0]).toBe(0xFF);
-      expect(result[1]).toBe(0xD8);
+      expect([...result]).toEqual([...new Uint8Array(buildJpeg([exif, dqt]))]);
+    });
+
+    it('Replaces APP1 segments already in the data', () => {
+      const dqt = jpegSegment(0xDB, [0x00, 0x00]);
+      const exifOld = jpegSegment(0xE1, exifPayload(6));
+      const exifNew = jpegSegment(0xE1, exifPayload(1));
+      const result = insertExif(buildJpeg([exifOld, dqt]), exifNew);
+
+      expect([...result]).toEqual([...new Uint8Array(buildJpeg([exifNew, dqt]))]);
+    });
+
+    it('Returns the data unchanged when the APP0 length runs past the end', () => {
+      const app0Broken = Uint8Array.from([0xFF, 0xE0, 0xFF, 0xFF, 0x00, 0x00]);
+      const buffer = buildJpeg([app0Broken]);
+      const result = insertExif(buffer, jpegSegment(0xE1, exifPayload(1)));
+
+      expect([...result]).toEqual([...new Uint8Array(buffer)]);
+    });
+
+    it('Returns the data unchanged when any segment runs past the end', () => {
+      const app1Broken = Uint8Array.from([0xFF, 0xE1, 0xFF, 0xFF, 0x00, 0x00]);
+      const buffer = buildJpeg([app1Broken]);
+      const result = insertExif(buffer, jpegSegment(0xE1, exifPayload(1)));
+
+      expect([...result]).toEqual([...new Uint8Array(buffer)]);
+    });
+
+    it('Returns non-JPEG data unchanged', () => {
+      const buffer = new Uint8Array([0x89, 0x50, 0x4E, 0x47]).buffer;
+      const result = insertExif(buffer, jpegSegment(0xE1, exifPayload(1)));
+
+      expect([...result]).toEqual([0x89, 0x50, 0x4E, 0x47]);
+    });
+
+    it('Handles empty EXIF data', () => {
+      const app0 = jpegSegment(0xE0, [0x00, 0x00]);
+      const result = insertExif(buildJpeg([app0]), new Uint8Array());
+
+      expect([...result]).toEqual([...new Uint8Array(buildJpeg())]);
     });
   });
 
   describe('uint8ArrayToBlob', () => {
-    it('should create a Blob with correct type', () => {
+    it('Creates a Blob with the correct type', () => {
       const array = new Uint8Array([1, 2, 3]);
       const result = uint8ArrayToBlob(array, 'image/jpeg');
 
@@ -291,11 +329,11 @@ describe('utilities', () => {
       resetCanvasReliableCache();
     });
 
-    it('should return true in a normal browser environment', () => {
+    it('Returns true in a normal browser environment', () => {
       expect(isCanvasReliable()).toBe(true);
     });
 
-    it('should cache the result after the first call', () => {
+    it('Caches the result after the first call', () => {
       expect(isCanvasReliable()).toBe(true);
 
       // Corrupt canvas after caching
@@ -310,7 +348,7 @@ describe('utilities', () => {
       expect(isCanvasReliable()).toBe(true);
     });
 
-    it('should return false when canvas data is corrupted', () => {
+    it('Returns false when canvas data is corrupted', () => {
       CanvasRenderingContext2D.prototype.getImageData = function (...args) {
         const imageData = originalGetImageData.apply(this, args);
 
@@ -322,7 +360,7 @@ describe('utilities', () => {
       expect(isCanvasReliable()).toBe(false);
     });
 
-    it('should return false when canvas throws', () => {
+    it('Returns false when canvas throws', () => {
       CanvasRenderingContext2D.prototype.getImageData = function () {
         throw new Error('Security error.');
       };
@@ -332,13 +370,13 @@ describe('utilities', () => {
   });
 
   describe('stripExif', () => {
-    it('should not read past a truncated JPEG ending in fill bytes', () => {
+    it('Does not read past a truncated JPEG ending in fill bytes', () => {
       const buffer = Uint8Array.from([0xFF, 0xD8, 0xFF, 0xFF, 0xFF, 0xFF]).buffer;
 
       expect(() => stripExif(buffer)).not.toThrow();
     });
 
-    it('should return data unchanged for non-JPEG input', () => {
+    it('Returns data unchanged for non-JPEG input', () => {
       const buffer = new Uint8Array([0x89, 0x50, 0x4E, 0x47]).buffer; // PNG signature
       const result = stripExif(buffer);
 
@@ -347,7 +385,7 @@ describe('utilities', () => {
       expect(result[0]).toBe(0x89);
     });
 
-    it('should remove EXIF from a real JPEG', async () => {
+    it('Removes EXIF from a real JPEG', async () => {
       const blob = await loadImageAsBlob(TEST_IMAGE);
       const arrayBuffer = await blob.arrayBuffer();
       const exifBefore = getExif(arrayBuffer);
@@ -365,7 +403,7 @@ describe('utilities', () => {
       expect(stripped[1]).toBe(0xD8);
     });
 
-    it('should keep JPEG data intact when there is no EXIF', () => {
+    it('Keeps JPEG data intact when there is no EXIF', () => {
       // Minimal JPEG: SOI + APP0 + SOS + EOI
       const buffer = new Uint8Array([
         0xFF, 0xD8, // SOI
@@ -382,7 +420,7 @@ describe('utilities', () => {
       expect(result.length).toBe(buffer.byteLength);
     });
 
-    it('should handle a malformed JPEG with truncated segment length', () => {
+    it('Handles a malformed JPEG with truncated segment length', () => {
       // APP1 marker with length larger than remaining buffer
       const buffer = new Uint8Array([
         0xFF, 0xD8, // SOI

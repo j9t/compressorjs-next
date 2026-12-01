@@ -1,0 +1,106 @@
+@import url("bootstrap/dist/css/bootstrap.min.css");
+
+h1 + p,
+.heart {
+  margin-bottom: 0;
+}
+
+label,
+button {
+  cursor: pointer;
+}
+
+code {
+  color: inherit;
+}
+
+.drop-zone:focus-within {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+.footer {
+  font-size: .875rem;
+}
+
+.comparison {
+  --position: 50%;
+  position: relative;
+}
+
+.comparison::after {
+  background-color: #fff;
+  bottom: 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 50%);
+  content: "";
+  left: var(--position);
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 2px;
+}
+
+.comparison img {
+  display: block;
+  width: 100%;
+}
+
+.comparison-viewport {
+  overflow: auto;
+}
+
+.comparison-viewport.is-actual-size {
+  max-height: 75vh;
+}
+
+.is-actual-size .comparison {
+  width: var(--width-natural);
+}
+
+.comparison-after {
+  clip-path: inset(0 0 0 var(--position));
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+.heart,
+.heart::before {
+  display: block;
+}
+
+.heart,
+.heart::after {
+  position: relative;
+}
+
+.heart {
+  color: #ddd;
+  height: 2rem;
+  line-height: 2rem;
+  margin-top: 1rem;
+  text-align: center;
+  width: 100%;
+}
+
+.heart:hover {
+  color: #ff4136;
+}
+
+.heart::before {
+  border-top: 1px solid #eee;
+  content: " ";
+  height: 0;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 50%;
+}
+
+.heart::after {
+  background-color: #fff;
+  content: "♥";
+  padding-left: .5rem;
+  padding-right: .5rem;
+  z-index: 1;
+}

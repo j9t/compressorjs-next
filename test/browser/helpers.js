@@ -5,8 +5,8 @@ import * as utilities from '../../src/utilities.js';
 export { Compressor, utilities };
 
 // Image path for tests (served from project root in Vitest browser mode)
-export const TEST_IMAGE = '/docs/media/test.jpg';
-export const TEST_IMAGE_PNG = '/docs/media/test.png';
+export const TEST_IMAGE = '/test/fixtures/test.jpg';
+export const TEST_IMAGE_PNG = '/test/fixtures/test.png';
 
 /**
  * Load an image as a Blob for testing.

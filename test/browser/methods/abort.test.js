@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Compressor, loadImageAsBlob, TEST_IMAGE } from '../helpers.js';
 
 describe('abort', () => {
-  it('should abort the compressing process before read', async () => {
+  it('Aborts the compressing process before read', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -21,7 +21,7 @@ describe('abort', () => {
     });
   });
 
-  it('should abort the compressing process before load', async () => {
+  it('Aborts the compressing process before load', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -39,7 +39,7 @@ describe('abort', () => {
     });
   });
 
-  it('should abort the compressing process before draw', async () => {
+  it('Aborts the compressing process before draw', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -58,7 +58,7 @@ describe('abort', () => {
     });
   });
 
-  it('should abort the compressing process after drew', async () => {
+  it('Aborts the compressing process after drew', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -77,7 +77,7 @@ describe('abort', () => {
     });
   });
 
-  it('should abort the compressing process before output', async () => {
+  it('Aborts the compressing process before output', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -98,7 +98,7 @@ describe('abort', () => {
     });
   });
 
-  it('should only be aborted once', async () => {
+  it('Is only aborted once', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -118,7 +118,7 @@ describe('abort', () => {
     });
   });
 
-  it('should revoke blob URL when aborted before load', async () => {
+  it('Revokes blob URL when aborted before load', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -135,7 +135,7 @@ describe('abort', () => {
     });
   });
 
-  it('should revoke blob URL when aborted during draw', async () => {
+  it('Revokes blob URL when aborted during draw', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -155,7 +155,7 @@ describe('abort', () => {
     });
   });
 
-  it('should revoke blob URL on successful completion', async () => {
+  it('Revokes blob URL on successful completion', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -164,6 +164,105 @@ describe('abort', () => {
           expect(this.url).toBeNull();
           resolve();
         },
+      });
+    });
+  });
+
+  it('Does nothing after the compression succeeded', async () => {
+    const image = await loadImageAsBlob(TEST_IMAGE);
+
+    return new Promise((resolve) => {
+      const compressor = new Compressor(image, {
+        success() {
+          setTimeout(() => {
+            compressor.abort();
+            expect(compressor.aborted).toBe(false);
+            setTimeout(resolve, 50);
+          }, 0);
+        },
+        error() {
+          expect.fail('Should not fail');
+        },
+      });
+    });
+  });
+
+  it('Does nothing after the compression failed', async () => {
+    let count = 0;
+
+    return new Promise((resolve) => {
+      const compressor = new Compressor(new Blob(['Hello, World!']), {
+        error() {
+          count += 1;
+        },
+      });
+
+      compressor.abort();
+      setTimeout(() => {
+        expect(count).toBe(1);
+        resolve();
+      }, 50);
+    });
+  });
+
+  describe('signal', () => {
+    it('Aborts the compressing process when the signal aborts', async () => {
+      const image = await loadImageAsBlob(TEST_IMAGE);
+      const controller = new AbortController();
+
+      return new Promise((resolve) => {
+        new Compressor(image, {
+          signal: controller.signal,
+          success() {
+            expect.fail('Should not succeed');
+          },
+          error(err) {
+            expect(err.message).toBe('Aborted to load the image.');
+            expect(this.aborted).toBe(true);
+            resolve();
+          },
+        });
+
+        controller.abort();
+      });
+    });
+
+    it('Aborts right away, without loading the image, when the signal has already aborted', async () => {
+      const image = await loadImageAsBlob(TEST_IMAGE);
+
+      for (const retainExif of [false, true]) {
+        let error;
+        const compressor = new Compressor(image, {
+          retainExif,
+          signal: AbortSignal.abort(),
+          success() {
+            expect.fail('Should not succeed');
+          },
+          error(err) {
+            error = err;
+          },
+        });
+
+        expect(error?.message).toBe('The compression process has been aborted.');
+        expect(compressor.aborted).toBe(true);
+        expect(compressor.url).toBeNull();
+        expect(compressor.reader).toBeUndefined();
+      }
+    });
+
+    it('Stops listening to the signal once settled', async () => {
+      const image = await loadImageAsBlob(TEST_IMAGE);
+      const controller = new AbortController();
+      const removeEventListener = vi.spyOn(controller.signal, 'removeEventListener');
+
+      return new Promise((resolve) => {
+        new Compressor(image, {
+          signal: controller.signal,
+          success() {
+            expect(removeEventListener).toHaveBeenCalledWith('abort', expect.any(Function));
+            resolve();
+          },
+        });
       });
     });
   });

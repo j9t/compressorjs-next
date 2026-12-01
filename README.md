@@ -1,6 +1,6 @@
 # Compressor.js Next
 
-[![npm version](https://img.shields.io/npm/v/compressorjs-next.svg)](https://www.npmjs.com/package/compressorjs-next) [![Build status](https://github.com/j9t/compressorjs-next/workflows/Tests/badge.svg)](https://github.com/j9t/compressorjs-next/actions) [![Socket](https://badge.socket.dev/npm/package/compressorjs-next)](https://socket.dev/npm/package/compressorjs-next) [![GitHub Sponsors](https://badgen.net/static/Support/Open%20Source/cyan)](https://github.com/sponsors/j9t)
+[![npm version](https://img.shields.io/npm/v/compressorjs-next.svg)](https://www.npmjs.com/package/compressorjs-next) [![Test status](https://github.com/j9t/compressorjs-next/workflows/Tests/badge.svg)](https://github.com/j9t/compressorjs-next/actions) [![Socket](https://badge.socket.dev/npm/package/compressorjs-next)](https://socket.dev/npm/package/compressorjs-next) <!-- [![GitHub Sponsors](https://badgen.net/static/Support/Open%20Source/cyan)](https://github.com/sponsors/j9t) --> [![Releases limited in December—consider supporting the maintainer](https://badgen.net/static/Releases%20limited%20in%20December/Maintainer%20is%20underfunded/red)](https://github.com/sponsors/j9t)
 
 Modernized, optimized, and maintained fork of [Fengyuan Chen’s Compressor.js](https://github.com/fengyuanchen/compressorjs).
 
@@ -45,7 +45,7 @@ The package is ESM-only. There is no UMD or CommonJS build, so `require()` does 
 ### Install
 
 ```shell
-npm i -D compressorjs-next
+npm i compressorjs-next
 ```
 
 ### Usage
@@ -54,6 +54,12 @@ npm i -D compressorjs-next
 
 ```js
 new Compressor(file[, options])
+```
+
+Or, returning a promise (see [`Compressor.compress()`](#compressorcompressfile-options)):
+
+```js
+Compressor.compress(file[, options])
 ```
 
 **`file`**
@@ -76,37 +82,49 @@ The options for compressing. Check out the available [options](#options).
 ```
 
 ```js
-import axios from 'axios';
 import Compressor from 'compressorjs-next';
 
-document.getElementById('file').addEventListener('change', (e) => {
-  const file = e.target.files[0];
+document.getElementById('file').addEventListener('change', async (event) => {
+  const file = event.target.files[0];
 
   if (!file) {
     return;
   }
 
-  const compressor = new Compressor(file, {
-    quality: 0.6,
+  try {
+    const result = await Compressor.compress(file, { quality: 0.6 });
+    const formData = new FormData();
 
-    // The compression process is asynchronous,
-    // which means you have to access the `result` in the `success` hook function.
-    success(result) {
-      const formData = new FormData();
+    // The third parameter is required for the server
+    formData.append('file', result, result.name);
 
-      // The third parameter is required for server
-      formData.append('file', result, result.name);
+    const response = await fetch('/path/to/upload', {
+      method: 'POST',
+      body: formData,
+    });
 
-      // Send the compressed image file to server with XMLHttpRequest.
-      axios.post('/path/to/upload', formData).then(() => {
-        console.log('Upload success');
-      });
-    },
-    error(err) {
-      console.log(err.message);
-    },
-  });
+    if (!response.ok) {
+      throw new Error(`Upload failed with status ${response.status}`);
+    }
 
+    console.log('Upload success');
+  } catch (err) {
+    console.log(err.message);
+  }
+});
+```
+
+With callbacks instead, the compression process being asynchronous means the result is only available in the `success` hook function:
+
+```js
+new Compressor(file, {
+  quality: 0.6,
+  success(result) {
+    // Upload `result`
+  },
+  error(err) {
+    console.log(err.message);
+  },
 });
 ```
 
@@ -119,7 +137,7 @@ You may set compressor options with `new Compressor(file, options)`. If you want
 * Type: `boolean`
 * Default: `true`
 
-Indicates whether to output the original image instead of the compressed one when the size of the compressed image is greater than the original one’s, except the following cases:
+Indicates whether to output the original image instead of the compressed one when the compressed image is larger than the original, except in the following cases:
 
 * The `retainExif` option is set to `true`.
 * The `mimeType` option is set and its value is different from the mime type of the image.
@@ -135,7 +153,7 @@ Indicates whether to output the original image instead of the compressed one whe
 * Type: `boolean`
 * Default: `false`
 
-Indicates whether to retain the image’s Exif information after compressed.
+Indicates whether to retain the image’s Exif information after compression. This applies to JPEG images only.
 
 ### `maxWidth`
 
@@ -144,7 +162,7 @@ Indicates whether to retain the image’s Exif information after compressed.
 
 The max width of the output image. The value should be greater than `0`.
 
-Avoid getting a blank output image, you might need to set the `maxWidth` and `maxHeight` options to limited numbers, because of [the size limits of a canvas element](https://stackoverflow.com/questions/6081483/maximum-size-of-a-canvas-element), recommend to use `4096` or lesser.
+To avoid a blank output image, set the `maxWidth` and `maxHeight` options to finite values, because of [the size limits of a canvas element](https://stackoverflow.com/questions/6081483/maximum-size-of-a-canvas-element). `4096` or less is recommended.
 
 ### `maxHeight`
 
@@ -189,7 +207,7 @@ The height of the output image. If not specified, the natural height of the orig
 
 Sets how the size of the image should be resized to the container specified by the `width` and `height` options.
 
-**Note:** This option only available when both the `width` and `height` options are specified.
+**Note:** This option is only available when both the `width` and `height` options are specified.
 
 ### `quality`
 
@@ -198,7 +216,7 @@ Sets how the size of the image should be resized to the container specified by t
 
 The quality of the output image. It must be a number between `0` and `1`. If this argument is anything else, the default values `0.92` and `0.80` are used for `image/jpeg` and `image/webp` respectively. Other arguments are ignored. Be careful to use `1` as it may make the size of the output image become larger.
 
-**Note:** This option only available for `image/jpeg` and `image/webp` images.
+**Note:** This option is only available for `image/jpeg` and `image/webp` images.
 
 > Check out the documentation of the [HTMLCanvasElement.toBlob()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob) method for more detail.
 
@@ -209,9 +227,9 @@ The quality of the output image. It must be a number between `0` and `1`. If thi
 | 0 | 2.12 MB | 114.61 KB | 94.72% | — |
 | 0.2 | 2.12 MB | 349.57 KB | 83.90% | — |
 | 0.4 | 2.12 MB | 517.10 KB | 76.18% | — |
-| 0.6 | 2.12 MB | 694.99 KB | 67.99% | Recommend |
-| 0.8 | 2.12 MB | 1.14 MB | 46.41% | Recommend |
-| 1 | 2.12 MB | 2.12 MB | 0% | Not recommend |
+| 0.6 | 2.12 MB | 694.99 KB | 67.99% | Recommended |
+| 0.8 | 2.12 MB | 1.14 MB | 46.41% | Recommended |
+| 1 | 2.12 MB | 2.12 MB | 0% | Not recommended |
 | NaN | 2.12 MB | 2.01 MB | 5.02% | — |
 
 ### `mimeType`
@@ -241,7 +259,7 @@ For image file type support, see the [Image file type and format guide](https://
 * Type: `number`
 * Default: `5000000` (5 MB)
 
-Files whose file type is included in the `convertTypes` list and whose file size exceeds this value will be converted to JPEG. Can also be disabled through the value `Infinity`.
+Files whose file type is included in the `convertTypes` list and whose file size exceeds this value will be converted to JPEG, unless `mimeType` is set (including through `Compressor.setDefaults()`). Can also be disabled through the value `Infinity`.
 
 **Examples:**
 
@@ -251,6 +269,24 @@ Files whose file type is included in the `convertTypes` list and whose file size
 | 5 MB | 5.66 MB (PNG) | 450.24 KB (JPEG) | 92.23% |
 | 5 MB | 9.74 MB (PNG) | 883.89 KB (JPEG) | 91.14% |
 
+### `signal`
+
+* Type: [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal)
+* Default: `undefined`
+
+Aborts the compression process when the signal aborts, as [`abort()`](#abort) does. A signal that has already aborted aborts the process right away.
+
+```js
+const controller = new AbortController();
+
+Compressor.compress(file, { signal: controller.signal }).catch((err) => {
+  console.log(err.message);
+});
+
+// Do something…
+controller.abort();
+```
+
 ### `beforeDraw(context, canvas)`
 
 * Type: `Function`
@@ -259,7 +295,7 @@ Files whose file type is included in the `convertTypes` list and whose file size
   - `context`: The 2d rendering context of the canvas.
   - `canvas`: The canvas for compression.
 
-The hook function executes before drawing the image into the canvas for compression.
+The hook function executes before drawing the image into the canvas for compression. Like all hook functions, it is called with the compressor instance as `this`.
 
 ```js
 new Compressor(file, {
@@ -298,7 +334,7 @@ new Compressor(file, {
 * Parameters:
   - `result`: The compressed image (a [`File`](https://developer.mozilla.org/en-US/docs/Web/API/File) object, which is also a `Blob`).
 
-The hook function executes when it succeeds to compress the image.
+The hook function executes when the image was compressed.
 
 ### `error(err)`
 
@@ -307,19 +343,37 @@ The hook function executes when it succeeds to compress the image.
 * Parameters:
   - `err`: The compression error (an `Error` object).
 
-The hook function executes when it fails to compress the image.
+The hook function executes when the image could not be compressed.
 
 ## Methods
 
 ### `abort()`
 
-Abort the compression process.
+Aborts the compression process. Has no effect once the process has succeeded or failed.
 
 ```js
 const compressor = new Compressor(file);
 
 // Do something…
 compressor.abort();
+```
+
+### `Compressor.compress(file[, options])`
+
+* Returns: A `Promise` that resolves with the compressed image and rejects with the compression error
+
+Compresses an image like `new Compressor(file, options)`, but returns a promise. The `success` and `error` hook functions still run if set. Use the [`signal`](#signal) option to abort.
+
+```js
+const result = await Compressor.compress(file, { maxWidth: 1600 });
+```
+
+### `Compressor.setDefaults(options)`
+
+Changes the global default options.
+
+```js
+Compressor.setDefaults({ quality: 0.6 });
 ```
 
 ## Browser Support

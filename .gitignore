@@ -1,8 +1,9 @@
+.vitest/
 .vitest-attachments/
 __screenshots__/
 coverage/
 dist/
-docs/setup/compressor.esm.js
 node_modules/
+site/build/
 *.map
 .DS_Store

@@ -12,15 +12,21 @@ export interface Options {
   mimeType?: string;
   convertTypes?: string | string[];
   convertSize?: number;
-  beforeDraw?(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement): void;
-  drew?(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement): void;
-  success?(file: File | Blob): void;
-  error?(err: Error): void;
+  signal?: AbortSignal;
+  beforeDraw?(this: Compressor, context: CanvasRenderingContext2D, canvas: HTMLCanvasElement): void;
+  drew?(this: Compressor, context: CanvasRenderingContext2D, canvas: HTMLCanvasElement): void;
+  success?(this: Compressor, file: File | Blob): void;
+  error?(this: Compressor, err: Error): void;
 }
 
 declare class Compressor {
   constructor(file: File | Blob, options?: Options);
+  readonly file: File | Blob;
+  readonly options: Options;
+  readonly aborted: boolean;
+  readonly result: File | Blob | null;
   abort(): void;
+  static compress(file: File | Blob, options?: Options): Promise<File | Blob>;
   static setDefaults(options: Options): void;
 }
 

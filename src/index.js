@@ -47,18 +47,40 @@ export default class Compressor {
    */
   constructor(file, options) {
     this.file = file;
-    this.exif = [];
-    this.image = new Image();
+    this.exif = new Uint8Array();
+
+    // `Image` is missing outside the main thread of a browser, which `init()` reports
+    this.image = WINDOW.Image ? new WINDOW.Image() : null;
     this.options = {
       ...DEFAULTS,
       ...options,
     };
-    this.mimeTypeSet = options && options.mimeType && isImageType(options.mimeType);
+    this.mimeTypeSet = isImageType(this.options.mimeType);
     this.aborted = false;
+    this.settled = false;
     this.canvasFallback = false;
     this.result = null;
     this.url = null;
+
+    if (this.options.signal?.aborted) {
+      this.aborted = true;
+      this.fail(new Error('The compression process has been aborted.'));
+      return;
+    }
+
+    this.listenToSignal();
     this.init();
+  }
+
+  listenToSignal() {
+    const { signal } = this.options;
+
+    if (!signal) {
+      return;
+    }
+
+    this.onSignalAbort = () => this.abort();
+    signal.addEventListener('abort', this.onSignalAbort, { once: true });
   }
 
   init() {
@@ -76,7 +98,7 @@ export default class Compressor {
       return;
     }
 
-    if (!URL || !FileReader) {
+    if (!URL || !FileReader || !this.image) {
       this.fail(new Error('The current browser does not support image compression.'));
       return;
     }
@@ -148,11 +170,16 @@ export default class Compressor {
     const { file, image } = this;
 
     image.onload = () => {
-      this.draw({
-        ...data,
-        naturalWidth: image.naturalWidth,
-        naturalHeight: image.naturalHeight,
-      });
+      // Routes errors from the `beforeDraw()` and `drew()` hooks to `fail()`
+      try {
+        this.draw({
+          ...data,
+          naturalWidth: image.naturalWidth,
+          naturalHeight: image.naturalHeight,
+        });
+      } catch (err) {
+        this.fail(err);
+      }
     };
     image.onabort = () => {
       this.fail(new Error('Aborted to load the image.'));
@@ -344,10 +371,11 @@ export default class Compressor {
 
         // Convert the extension to match its type
         if (name && result.type !== file.type) {
-          name = name.replace(
-            REGEXP_EXTENSION,
-            imageTypeToExtension(result.type),
-          );
+          const extension = imageTypeToExtension(result.type);
+
+          name = REGEXP_EXTENSION.test(name)
+            ? name.replace(REGEXP_EXTENSION, extension)
+            : name + extension;
         }
 
         result = toFile(result, name, result.type);
@@ -436,7 +464,13 @@ export default class Compressor {
 
   readBlobAsArrayBuffer(blob, next) {
     if (blob.arrayBuffer) {
-      blob.arrayBuffer().then(next).catch(() => {
+      blob.arrayBuffer().then((arrayBuffer) => {
+        try {
+          next(arrayBuffer);
+        } catch (err) {
+          this.fail(err);
+        }
+      }, () => {
         // Defer to a macrotask so any `abort()` scheduled via `setTimeout()`
         // in a `drew()` hook has a chance to set `this.aborted` first
         setTimeout(() => {
@@ -453,6 +487,9 @@ export default class Compressor {
   }
 
   succeed(result) {
+    if (this.settled) return;
+
+    this.settle();
     this.result = result;
 
     if (this.options.success) {
@@ -463,12 +500,24 @@ export default class Compressor {
   fail(err) {
     const { options } = this;
 
+    if (this.settled) return;
+
+    this.settle();
     this.revokeUrl();
 
     if (options.error) {
       options.error.call(this, err);
     } else {
       throw err;
+    }
+  }
+
+  settle() {
+    this.settled = true;
+
+    if (this.onSignalAbort) {
+      this.options.signal.removeEventListener('abort', this.onSignalAbort);
+      this.onSignalAbort = null;
     }
   }
 
@@ -480,12 +529,12 @@ export default class Compressor {
   }
 
   abort() {
-    if (!this.aborted) {
+    if (!this.aborted && !this.settled) {
       this.aborted = true;
 
       if (this.reader) {
         this.reader.abort();
-      } else if (!this.image.complete) {
+      } else if (this.image && !this.image.complete) {
         this.image.onload = null;
         this.image.onerror = null;
         this.image.onabort = null;
@@ -494,6 +543,32 @@ export default class Compressor {
         this.fail(new Error('The compression process has been aborted.'));
       }
     }
+  }
+
+  /**
+   * Compress an image, returning a promise instead of taking callbacks.
+   * @param {File|Blob} file - The target image file for compressing.
+   * @param {Object} [options] - The options for compressing; `success` and `error` still run.
+   * @returns {Promise<File|Blob>} Resolves with the compressed image.
+   */
+  static compress(file, options) {
+    // Includes hooks set through `setDefaults()`, which the wrappers below replace
+    const { success, error } = { ...DEFAULTS, ...options };
+
+    return new Promise((resolve, reject) => {
+      new Compressor(file, {
+        ...options,
+        // Settling first keeps a throwing hook from leaving the promise pending
+        success(result) {
+          resolve(result);
+          success?.call(this, result);
+        },
+        error(err) {
+          reject(err);
+          error?.call(this, err);
+        },
+      });
+    });
   }
 
   /**

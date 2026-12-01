@@ -16,14 +16,14 @@ function blobToArrayBuffer(blob) {
 
 describe('behavior options', () => {
   describe('strict', () => {
-    it('should be `true` by default', async () => {
+    it('Is `true` by default', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE_PNG);
       const compressor = new Compressor(image);
 
       expect(compressor.options.strict).toBe(true);
     });
 
-    it('should output the original image as the result', async () => {
+    it('Outputs the original image as the result', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { quality: 1 });
 
@@ -33,49 +33,49 @@ describe('behavior options', () => {
       expect(result.size).toBeLessThanOrEqual(image.size);
     });
 
-    it('should be ignored when the `mimeType` option is set and its value is different from the MIME type of the image', async () => {
+    it('Is ignored when the `mimeType` option is set and its value is different from the MIME type of the image', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { mimeType: 'image/png' });
 
       expect(result).not.toBe(image);
     });
 
-    it('should be ignored when the `width` option is set and its value is greater than the natural width of the image', async () => {
+    it('Is ignored when the `width` option is set and its value is greater than the natural width of the image', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { width: 501 });
 
       expect(result).not.toBe(image);
     });
 
-    it('should be ignored when the `height` option is set and its value is greater than the natural height of the image', async () => {
+    it('Is ignored when the `height` option is set and its value is greater than the natural height of the image', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { height: 601 });
 
       expect(result).not.toBe(image);
     });
 
-    it('should be ignored when the `minWidth` option is set and its value is greater than the natural width of the image', async () => {
+    it('Is ignored when the `minWidth` option is set and its value is greater than the natural width of the image', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { minWidth: 501 });
 
       expect(result).not.toBe(image);
     });
 
-    it('should be ignored when the `minHeight` option is set and its value is greater than the natural height of the image', async () => {
+    it('Is ignored when the `minHeight` option is set and its value is greater than the natural height of the image', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { minHeight: 601 });
 
       expect(result).not.toBe(image);
     });
 
-    it('should be ignored when the `maxWidth` option is set and its value is less than the natural width of the image', async () => {
+    it('Is ignored when the `maxWidth` option is set and its value is less than the natural width of the image', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { maxWidth: 499 });
 
       expect(result).not.toBe(image);
     });
 
-    it('should be ignored when the `maxHeight` option is set and its value is less than the natural height of the image', async () => {
+    it('Is ignored when the `maxHeight` option is set and its value is less than the natural height of the image', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { maxHeight: 599 });
 
@@ -84,7 +84,7 @@ describe('behavior options', () => {
   });
 
   describe('orientation', () => {
-    it('should output correct orientation using browser-native EXIF handling', async () => {
+    it('Outputs correct orientation using browser-native EXIF handling', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { strict: false });
       const { width, height } = await getImageDimensions(result);
@@ -94,7 +94,7 @@ describe('behavior options', () => {
   });
 
   describe('retainExif', () => {
-    it('should not retain the Exif information', async () => {
+    it('Does not retain the Exif information', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image);
       const arrayBuffer = await blobToArrayBuffer(result);
@@ -102,7 +102,7 @@ describe('behavior options', () => {
       expect(getExif(arrayBuffer)).toHaveLength(0);
     });
 
-    it('should retain the Exif information', async () => {
+    it('Retains the Exif information', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image, { retainExif: true });
       const arrayBuffer = await blobToArrayBuffer(result);
@@ -132,7 +132,7 @@ describe('behavior options', () => {
       resetCanvasReliableCache();
     });
 
-    it('should strip EXIF and return result for JPEG when canvas is unreliable', async () => {
+    it('Strips EXIF and returns the result for JPEG when canvas is unreliable', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const { result } = await compress(image);
 
@@ -151,7 +151,7 @@ describe('behavior options', () => {
       expect(dataView.getUint8(1)).toBe(0xD8);
     });
 
-    it('should return original file for PNG when canvas is unreliable', async () => {
+    it('Returns original file for PNG when canvas is unreliable', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE_PNG);
       const { result } = await compress(image);
 

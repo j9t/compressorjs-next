@@ -4,6 +4,7 @@
     "stylelint-order"
   ],
   "rules": {
+    "declaration-empty-line-before": null,
     "no-descending-specificity": null,
     "order/properties-alphabetical-order": true
   }

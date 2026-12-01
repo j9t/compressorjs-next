@@ -65,6 +65,23 @@ function isJPEG(dataView) {
 }
 
 /**
+ * Join byte arrays into one.
+ * @param {Uint8Array[]} pieces - The arrays to join.
+ * @returns {Uint8Array} The joined bytes.
+ */
+function concatBytes(pieces) {
+  const result = new Uint8Array(pieces.reduce((sum, piece) => sum + piece.length, 0));
+  let offset = 0;
+
+  for (const piece of pieces) {
+    result.set(piece, offset);
+    offset += piece.length;
+  }
+
+  return result;
+}
+
+/**
  * Walk the marker segments of a JPEG, from the SOI marker to the scan data.
  * Segments must be walked by their declared length rather than scanned for
  * byte-wise, as marker bytes also occur inside segment payloads and scan data.
@@ -281,16 +298,7 @@ export function stripExif(arrayBuffer) {
     }
   });
 
-  const totalLength = pieces.reduce((sum, piece) => sum + piece.length, 0);
-  const result = new Uint8Array(totalLength);
-  let offset = 0;
-
-  for (const piece of pieces) {
-    result.set(piece, offset);
-    offset += piece.length;
-  }
-
-  return result;
+  return concatBytes(pieces);
 }
 
 const REGEXP_DECIMALS = /\.\d*(?:0|9){12}\d*$/;
@@ -348,59 +356,49 @@ export function getAdjustedSizes(
 /**
  * Get Exif information from the given array buffer.
  * @param {ArrayBuffer} arrayBuffer - The array buffer to read.
- * @returns {Array} The read Exif information.
+ * @returns {Uint8Array} The APP1 segments, markers included.
  */
 export function getExif(arrayBuffer) {
-  const dataView = new DataView(arrayBuffer);
-  const exifArray = [];
+  const pieces = [];
 
-  forEachSegment(dataView, (type, start, end) => {
+  forEachSegment(new DataView(arrayBuffer), (type, start, end) => {
     // APP1 marker (EXIF)
     if (type === 0xE1) {
-      for (let i = start; i < end; i += 1) {
-        exifArray.push(dataView.getUint8(i));
-      }
+      pieces.push(new Uint8Array(arrayBuffer, start, end - start));
     }
   });
 
-  return exifArray;
+  return concatBytes(pieces);
 }
 
 /**
- * Insert Exif information into the given array buffer.
+ * Insert Exif information into the given array buffer, right after SOI.
  * @param {ArrayBuffer} arrayBuffer - The array buffer to transform.
- * @param {Array} exifArray - The Exif information to insert.
+ * @param {Uint8Array} exif - The Exif information to insert.
  * @returns {Uint8Array} The transformed array as Uint8Array.
  */
-export function insertExif(arrayBuffer, exifArray) {
+export function insertExif(arrayBuffer, exif) {
   const dataView = new DataView(arrayBuffer);
-  const uint8 = new Uint8Array(arrayBuffer);
+  let hasScan = false;
 
-  // Check for APP0 marker (JFIF)
-  if (dataView.getUint8(2) !== 0xFF || dataView.getUint8(3) !== 0xE0) {
-    return uint8;
+  forEachSegment(dataView, (type) => {
+    hasScan = type === 0xDA;
+  });
+
+  // Corrupt data is returned as is, as stripping it could cut off the image
+  if (!hasScan) {
+    return new Uint8Array(arrayBuffer);
   }
 
-  const app0Length = dataView.getUint16(4);
-  const restStart = 4 + app0Length;
-  const restLength = uint8.byteLength - restStart;
+  const hasApp0 = dataView.getUint8(2) === 0xFF && dataView.getUint8(3) === 0xE0;
 
-  // Create new buffer: SOI (2) + EXIF + rest of image
-  const result = new Uint8Array(2 + exifArray.length + restLength);
+  // Existing APP1 segments go, so the inserted Exif is the only one
+  const uint8 = stripExif(arrayBuffer);
 
-  // SOI marker
-  result[0] = 0xFF;
-  result[1] = 0xD8;
+  // A leading APP0 (JFIF) segment is dropped, as Exif must then come first
+  const restStart = hasApp0 ? 4 + dataView.getUint16(4) : 2;
 
-  // EXIF data
-  for (let i = 0; i < exifArray.length; i += 1) {
-    result[2 + i] = exifArray[i];
-  }
-
-  // Rest of image (skip SOI and APP0)
-  result.set(uint8.subarray(restStart), 2 + exifArray.length);
-
-  return result;
+  return concatBytes([uint8.subarray(0, 2), exif, uint8.subarray(restStart)]);
 }
 
 /**
