@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { Compressor, loadImageAsBlob, TEST_IMAGE } from './helpers.js';
 
 describe('Compressor', () => {
-  it('should be a class (function)', () => {
+  it('Is a class (function)', () => {
     expect(Compressor).toBeTypeOf('function');
   });
 
-  it('should throw error when the first argument is not an image File or Blob object', () => {
+  it('Throws an error when the first argument is not an image File or Blob object', () => {
     return new Promise((resolve) => {
       new Compressor(new Blob(['Hello, World!']), {
         error(err) {
@@ -17,7 +17,7 @@ describe('Compressor', () => {
     });
   });
 
-  it('should throw error when the first argument is not a valid image File or Blob object', () => {
+  it('Throws an error when the first argument is not a valid image File or Blob object', () => {
     return new Promise((resolve) => {
       new Compressor(new Blob(['Hello, World!'], { type: 'image/jpeg' }), {
         error(err) {
@@ -28,7 +28,7 @@ describe('Compressor', () => {
     });
   });
 
-  it('should throw error when failed to read the image with FileReader', async () => {
+  it('Throws an error when it fails to read the image with FileReader', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -45,7 +45,7 @@ describe('Compressor', () => {
     });
   });
 
-  it('should throw error when failed to load the image', async () => {
+  it('Throws an error when it fails to load the image', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {
@@ -61,7 +61,7 @@ describe('Compressor', () => {
     });
   });
 
-  it('should work when the `canvas.toBlob` function does not output any blob object', async () => {
+  it('Works when the `canvas.toBlob` function does not output any blob object', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
 
     return new Promise((resolve) => {

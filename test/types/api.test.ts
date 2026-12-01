@@ -29,6 +29,24 @@ new Compressor(new File([], 'test.jpg'), {
   },
 });
 
+// Hooks run with the instance as `this`
+new Compressor(new Blob(), {
+  signal: new AbortController().signal,
+  beforeDraw() {
+    this.abort();
+  },
+  success() {
+    const { aborted, file, result } = this;
+    console.log(aborted, file.size, result?.size);
+  },
+});
+
+// The promise API resolves with the output
+const compressed: Promise<File | Blob> = Compressor.compress(new Blob(), { quality: 0.6 });
+
+// @ts-expect-error - `signal` takes an `AbortSignal`
+const badSignal: Options = { signal: new AbortController() };
+
 // A Blob is accepted, and options are optional
 new Compressor(new Blob()).abort();
 
@@ -48,4 +66,4 @@ const badQuality: Options = { quality: '0.8' };
 // @ts-expect-error - the constructor requires a file
 new Compressor();
 
-export { viaNamed, viaNamespace, convertTypesAsString, badResize, badQuality };
+export { viaNamed, viaNamespace, convertTypesAsString, badResize, badQuality, badSignal, compressed };

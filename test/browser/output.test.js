@@ -7,14 +7,14 @@ const isWebKit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navig
 
 describe('output options', () => {
   describe('mimeType', () => {
-    it('should be `auto` by default', async () => {
+    it('Is `auto` by default', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const compressor = new Compressor(image);
 
       expect(compressor.options.mimeType).toBe('auto');
     });
 
-    it.skipIf(isWebKit)('should match the given MIME type', async () => {
+    it.skipIf(isWebKit)('Matches the given MIME type', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       image.name = 'test.jpg';
 
@@ -34,15 +34,38 @@ describe('output options', () => {
     });
   });
 
+  describe('file name', () => {
+    it('Keeps the name when the type does not change', async () => {
+      const image = await loadImageAsBlob(TEST_IMAGE);
+      const { result } = await compress(new File([image], 'photo.jpg', { type: image.type }), { strict: false });
+
+      expect(result.name).toBe('photo.jpg');
+    });
+
+    it('Replaces the extension to match the output type', async () => {
+      const image = await loadImageAsBlob(TEST_IMAGE_PNG);
+      const { result } = await compress(new File([image], 'photo.png', { type: image.type }), { mimeType: 'image/jpeg' });
+
+      expect(result.name).toBe('photo.jpg');
+    });
+
+    it('Appends an extension to an extensionless name when the type changes', async () => {
+      const image = await loadImageAsBlob(TEST_IMAGE_PNG);
+      const { result } = await compress(new File([image], 'photo', { type: image.type }), { mimeType: 'image/jpeg' });
+
+      expect(result.name).toBe('photo.jpg');
+    });
+  });
+
   describe('quality', () => {
-    it('should be `0.8` by default', async () => {
+    it('Is `0.8` by default', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
       const compressor = new Compressor(image);
 
       expect(compressor.options.quality).toBe(0.8);
     });
 
-    it('should change the size of the output image', async () => {
+    it('Changes the size of the output image', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
 
       const { result: result06 } = await compress(image, { quality: 0.6 });
@@ -57,7 +80,7 @@ describe('output options', () => {
   });
 
   describe('convertSize', () => {
-    it('should not convert when file size is below `convertSize`', async () => {
+    it('Does not convert when file size is below `convertSize`', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE_PNG);
       const compressor = new Compressor(image, { convertTypes: ['image/png'] });
       const { result } = await compress(image, { convertTypes: ['image/png'] });
@@ -67,7 +90,7 @@ describe('output options', () => {
       expect(result.type).toBe('image/png');
     });
 
-    it('should convert the image from PNG to JPEG', async () => {
+    it('Converts the image from PNG to JPEG', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE_PNG);
       const { result } = await compress(image, { convertTypes: ['image/png'], convertSize: 0 });
 
@@ -77,14 +100,14 @@ describe('output options', () => {
   });
 
   describe('convertTypes', () => {
-    it('should default to an empty array', async () => {
+    it('Defaults to an empty array', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE_PNG);
       const compressor = new Compressor(image);
 
       expect(compressor.options.convertTypes).toEqual([]);
     });
 
-    it('should convert the image from PNG to JPEG', async () => {
+    it('Converts the image from PNG to JPEG', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE_PNG);
       const compressor = new Compressor(image, { convertTypes: ['image/png'], convertSize: 0 });
 
@@ -96,7 +119,7 @@ describe('output options', () => {
       expect(result.type).toBe('image/jpeg');
     });
 
-    it('should not convert the image from PNG to JPEG', async () => {
+    it('Does not convert the image from PNG to JPEG', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE_PNG);
       const { result } = await compress(image, { convertTypes: [], convertSize: 0 });
 
@@ -104,7 +127,7 @@ describe('output options', () => {
       expect(result.type).toBe('image/png');
     });
 
-    it('should not convert when `mimeType` is explicitly set', async () => {
+    it('Does not convert when `mimeType` is explicitly set', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE_PNG);
       const { result } = await compress(image, {
         mimeType: 'image/png',

@@ -1,15 +1,15 @@
 export default {
   /**
-   * Indicates if output the original image instead of the compressed one
-   * when the size of the compressed image is greater than the original one’s
+   * Indicates whether to output the original image instead of the compressed one
+   * when the compressed image is larger than the original.
    * @type {boolean}
    */
   strict: true,
 
   /**
-   * Indicates if retain the image’s Exif information after compressed.
+   * Indicates whether to retain the image’s Exif information after compression.
    * @type {boolean}
-  */
+   */
   retainExif: false,
 
   /**
@@ -77,7 +77,7 @@ export default {
    * Files whose file type is included in this list and
    * whose file size exceeds the `convertSize` value
    * will be converted to JPEG.
-   * @type {string｜Array}
+   * @type {string|Array}
    */
   convertTypes: [],
 
@@ -89,7 +89,13 @@ export default {
   convertSize: 5000000,
 
   /**
-   * The hook function to execute before draw the image into the canvas for compression.
+   * An `AbortSignal` that aborts the compression process when it aborts.
+   * @type {AbortSignal}
+   */
+  signal: undefined,
+
+  /**
+   * The hook function to execute before drawing the image into the canvas for compression.
    * @type {Function}
    * @param {CanvasRenderingContext2D} context - The 2d rendering context of the canvas.
    * @param {HTMLCanvasElement} canvas - The canvas for compression.
@@ -101,7 +107,7 @@ export default {
   beforeDraw: null,
 
   /**
-   * The hook function to execute after drew the image into the canvas for compression.
+   * The hook function to execute after drawing the image into the canvas for compression.
    * @type {Function}
    * @param {CanvasRenderingContext2D} context - The 2d rendering context of the canvas.
    * @param {HTMLCanvasElement} canvas - The canvas for compression.
@@ -113,7 +119,7 @@ export default {
   drew: null,
 
   /**
-   * The hook function to execute when success to compress the image.
+   * The hook function to execute when the image was compressed.
    * @type {Function}
    * @param {File} file - The compressed image File object.
    * @example
@@ -124,7 +130,7 @@ export default {
   success: null,
 
   /**
-   * The hook function to execute when fail to compress the image.
+   * The hook function to execute when the image could not be compressed.
    * @type {Function}
    * @param {Error} err - An Error object.
    * @example

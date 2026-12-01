@@ -1,0 +1,58 @@
+import { describe, it, expect } from 'vitest';
+import { Compressor, loadImageAsBlob, TEST_IMAGE } from '../helpers.js';
+
+describe('compress', () => {
+  it('Is a static method', () => {
+    expect(Compressor.compress).toBeTypeOf('function');
+  });
+
+  it('Resolves with the compressed image', async () => {
+    const image = await loadImageAsBlob(TEST_IMAGE);
+    const result = await Compressor.compress(image, { quality: 0.6 });
+
+    expect(result).toBeInstanceOf(File);
+    expect(result.type).toBe('image/jpeg');
+    expect(result.size).toBeLessThan(image.size);
+  });
+
+  it('Rejects with the compression error', async () => {
+    await expect(Compressor.compress(new Blob(['Hello, World!'])))
+      .rejects.toThrow('The first argument must be an image File or Blob object.');
+  });
+
+  it('Still calls the `success` hook', async () => {
+    const image = await loadImageAsBlob(TEST_IMAGE);
+    let hookResult;
+    let hookContext;
+    const result = await Compressor.compress(image, {
+      success(file) {
+        hookResult = file;
+        hookContext = this;
+      },
+    });
+
+    expect(hookResult).toBe(result);
+    expect(hookContext).toBeInstanceOf(Compressor);
+  });
+
+  it('Still calls the `error` hook', async () => {
+    let hookError;
+    const promise = Compressor.compress(new Blob(['Hello, World!']), {
+      error(err) {
+        hookError = err;
+      },
+    });
+
+    await expect(promise).rejects.toBe(hookError);
+    expect(hookError).toBeInstanceOf(Error);
+  });
+
+  it('Rejects when the signal aborts', async () => {
+    const image = await loadImageAsBlob(TEST_IMAGE);
+    const controller = new AbortController();
+    const promise = Compressor.compress(image, { signal: controller.signal });
+
+    controller.abort();
+    await expect(promise).rejects.toThrow('Aborted to load the image.');
+  });
+});
