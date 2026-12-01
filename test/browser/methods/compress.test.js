@@ -47,6 +47,38 @@ describe('compress', () => {
     expect(hookError).toBeInstanceOf(Error);
   });
 
+  it('Rejects when a hook throws', async () => {
+    const image = await loadImageAsBlob(TEST_IMAGE);
+
+    await expect(Compressor.compress(image, {
+      beforeDraw() {
+        throw new Error('Hook failure');
+      },
+    })).rejects.toThrow('Hook failure');
+  });
+
+  it('Accepts `null` options', async () => {
+    const image = await loadImageAsBlob(TEST_IMAGE);
+    const errors = [];
+    const onError = (event) => {
+      errors.push(event.error);
+      event.preventDefault();
+    };
+
+    window.addEventListener('error', onError);
+
+    try {
+      const result = await Compressor.compress(image, null);
+
+      // Lets an error thrown after settling surface first
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(result.type).toBe('image/jpeg');
+      expect(errors).toEqual([]);
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+  });
+
   it('Rejects when the signal aborts', async () => {
     const image = await loadImageAsBlob(TEST_IMAGE);
     const controller = new AbortController();

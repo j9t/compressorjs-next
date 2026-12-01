@@ -61,18 +61,21 @@ export default class Compressor {
     this.canvasFallback = false;
     this.result = null;
     this.url = null;
-    this.listenToSignal();
-    this.init();
 
     if (this.options.signal?.aborted) {
-      this.abort();
+      this.aborted = true;
+      this.fail(new Error('The compression process has been aborted.'));
+      return;
     }
+
+    this.listenToSignal();
+    this.init();
   }
 
   listenToSignal() {
     const { signal } = this.options;
 
-    if (!signal || signal.aborted) {
+    if (!signal) {
       return;
     }
 
@@ -167,11 +170,16 @@ export default class Compressor {
     const { file, image } = this;
 
     image.onload = () => {
-      this.draw({
-        ...data,
-        naturalWidth: image.naturalWidth,
-        naturalHeight: image.naturalHeight,
-      });
+      // Routes errors from the `beforeDraw()` and `drew()` hooks to `fail()`
+      try {
+        this.draw({
+          ...data,
+          naturalWidth: image.naturalWidth,
+          naturalHeight: image.naturalHeight,
+        });
+      } catch (err) {
+        this.fail(err);
+      }
     };
     image.onabort = () => {
       this.fail(new Error('Aborted to load the image.'));
@@ -456,7 +464,13 @@ export default class Compressor {
 
   readBlobAsArrayBuffer(blob, next) {
     if (blob.arrayBuffer) {
-      blob.arrayBuffer().then(next).catch(() => {
+      blob.arrayBuffer().then((arrayBuffer) => {
+        try {
+          next(arrayBuffer);
+        } catch (err) {
+          this.fail(err);
+        }
+      }, () => {
         // Defer to a macrotask so any `abort()` scheduled via `setTimeout()`
         // in a `drew()` hook has a chance to set `this.aborted` first
         setTimeout(() => {
@@ -537,7 +551,9 @@ export default class Compressor {
    * @param {Object} [options] - The options for compressing; `success` and `error` still run.
    * @returns {Promise<File|Blob>} Resolves with the compressed image.
    */
-  static compress(file, options = {}) {
+  static compress(file, options) {
+    options = options ?? {};
+
     return new Promise((resolve, reject) => {
       new Compressor(file, {
         ...options,

@@ -12,7 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 * Fixed a `mimeType` set through `Compressor.setDefaults()` being overridden by `convertTypes` and `convertSize`, which converted the image to JPEG anyway
 * Fixed output files from extensionless names (like “photo”) not getting an extension when the type changed
 * Fixed `new Compressor()` throwing `ReferenceError: Image is not defined` outside the browser’s main thread (as in Node or a Web Worker), rather than reporting the missing support through the `error` hook
-* Fixed `retainExif` silently dropping the Exif data when the canvas output does not start with a JFIF segment
+* Fixed `retainExif` silently dropping the Exif data when the canvas output does not start with a JFIF segment, and keeping a second, outdated Exif segment when the canvas output already carries one (as in WebKit)
+* Fixed errors thrown in the `beforeDraw` and `drew` hooks escaping uncaught instead of reaching the `error` hook
+* Fixed errors from building the Exif output being reported as failures to read the compressed image
 
 ### Added
 

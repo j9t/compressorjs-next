@@ -265,6 +265,23 @@ describe('utilities', () => {
       expect([...result]).toEqual([...new Uint8Array(buildJpeg([exif, dqt]))]);
     });
 
+    it('Replaces APP1 segments already in the data', () => {
+      const dqt = jpegSegment(0xDB, [0x00, 0x00]);
+      const exifOld = jpegSegment(0xE1, exifPayload(6));
+      const exifNew = jpegSegment(0xE1, exifPayload(1));
+      const result = insertExif(buildJpeg([exifOld, dqt]), exifNew);
+
+      expect([...result]).toEqual([...new Uint8Array(buildJpeg([exifNew, dqt]))]);
+    });
+
+    it('Returns the data unchanged when the APP0 length runs past the end', () => {
+      const app0Broken = Uint8Array.from([0xFF, 0xE0, 0xFF, 0xFF, 0x00, 0x00]);
+      const buffer = buildJpeg([app0Broken]);
+      const result = insertExif(buffer, jpegSegment(0xE1, exifPayload(1)));
+
+      expect([...result]).toEqual([...new Uint8Array(buffer)]);
+    });
+
     it('Returns non-JPEG data unchanged', () => {
       const buffer = new Uint8Array([0x89, 0x50, 0x4E, 0x47]).buffer;
       const result = insertExif(buffer, jpegSegment(0xE1, exifPayload(1)));

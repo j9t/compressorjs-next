@@ -1,8 +1,8 @@
 import Compressor from '../src/index.js';
 
-const NUMBER_OPTIONS = ['maxWidth', 'maxHeight', 'minWidth', 'minHeight', 'width', 'height', 'convertSize'];
+const OPTIONS_NUMBER = ['maxWidth', 'maxHeight', 'minWidth', 'minHeight', 'width', 'height', 'convertSize'];
 
-const form = document.getElementById('options');
+const elementForm = document.getElementById('options');
 const elementComparison = document.getElementById('comparison');
 const elementError = document.getElementById('error');
 const elementFallback = document.getElementById('canvas-fallback');
@@ -31,7 +31,7 @@ const formatSize = (size) => {
 
 // Leaves out empty fields so the library’s defaults apply
 const readOptions = () => {
-  const { elements } = form;
+  const { elements } = elementForm;
   const options = {
     strict: elements.strict.checked,
     retainExif: elements.retainExif.checked,
@@ -41,7 +41,7 @@ const readOptions = () => {
     convertTypes: elements.convertTypes.value,
   };
 
-  for (const name of NUMBER_OPTIONS) {
+  for (const name of OPTIONS_NUMBER) {
     if (elements[name].value !== '') {
       options[name] = Number(elements[name].value);
     }
@@ -80,6 +80,17 @@ const showImage = (key, file) => {
   field(key, 'name').textContent = file.name || 'N/A';
   field(key, 'type').textContent = file.type || 'N/A';
   field(key, 'size').textContent = formatSize(file.size);
+};
+
+const clearImage = (key) => {
+  URL.revokeObjectURL(urls[key]);
+  urls[key] = '';
+  field(key, 'preview').replaceChildren();
+  field(key, 'download').hidden = true;
+
+  for (const name of ['lastModified', 'name', 'type', 'size']) {
+    field(key, name).textContent = 'N/A';
+  }
 };
 
 const elementViewport = document.getElementById('comparison-viewport');
@@ -139,6 +150,10 @@ const compress = async () => {
       return;
     }
 
+    // Keeps an earlier file’s result from showing next to this input
+    clearImage('output');
+    elementComparison.hidden = true;
+    elementFallback.hidden = true;
     elementError.textContent = err.message;
     elementError.hidden = false;
   }
@@ -154,8 +169,8 @@ const load = (file) => {
   compress();
 };
 
-form.addEventListener('input', compress);
-form.addEventListener('submit', (event) => {
+elementForm.addEventListener('input', compress);
+elementForm.addEventListener('submit', (event) => {
   event.preventDefault();
 });
 
@@ -166,12 +181,12 @@ document.getElementById('file').addEventListener('change', (event) => {
   event.target.value = '';
 });
 
-const dropZone = document.getElementById('drop-zone');
+const elementDropZone = document.getElementById('drop-zone');
 
-dropZone.addEventListener('dragover', (event) => {
+elementDropZone.addEventListener('dragover', (event) => {
   event.preventDefault();
 });
-dropZone.addEventListener('drop', (event) => {
+elementDropZone.addEventListener('drop', (event) => {
   event.preventDefault();
   load(event.dataTransfer.files[0]);
 });

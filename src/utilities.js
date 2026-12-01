@@ -379,17 +379,19 @@ export function getExif(arrayBuffer) {
  */
 export function insertExif(arrayBuffer, exif) {
   const dataView = new DataView(arrayBuffer);
-  const uint8 = new Uint8Array(arrayBuffer);
+  const hasApp0 = dataView.byteLength >= 6
+    && dataView.getUint8(2) === 0xFF && dataView.getUint8(3) === 0xE0;
 
-  if (!isJPEG(dataView)) {
-    return uint8;
+  // Corrupt data is returned as is, as stripping it could cut off the image
+  if (!isJPEG(dataView) || (hasApp0 && 4 + dataView.getUint16(4) > dataView.byteLength)) {
+    return new Uint8Array(arrayBuffer);
   }
 
+  // Existing APP1 segments go, so the inserted Exif is the only one
+  const uint8 = stripExif(arrayBuffer);
+
   // A leading APP0 (JFIF) segment is dropped, as Exif must then come first
-  const restStart = dataView.byteLength >= 6
-    && dataView.getUint8(2) === 0xFF && dataView.getUint8(3) === 0xE0
-    ? 4 + dataView.getUint16(4)
-    : 2;
+  const restStart = hasApp0 ? 4 + dataView.getUint16(4) : 2;
 
   return concatBytes([uint8.subarray(0, 2), exif, uint8.subarray(restStart)]);
 }

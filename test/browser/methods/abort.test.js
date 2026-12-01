@@ -227,21 +227,27 @@ describe('abort', () => {
       });
     });
 
-    it('Aborts right away when the signal has already aborted', async () => {
+    it('Aborts right away, without loading the image, when the signal has already aborted', async () => {
       const image = await loadImageAsBlob(TEST_IMAGE);
 
-      return new Promise((resolve) => {
-        new Compressor(image, {
+      for (const retainExif of [false, true]) {
+        let error;
+        const compressor = new Compressor(image, {
+          retainExif,
           signal: AbortSignal.abort(),
           success() {
             expect.fail('Should not succeed');
           },
-          error() {
-            expect(this.aborted).toBe(true);
-            resolve();
+          error(err) {
+            error = err;
           },
         });
-      });
+
+        expect(error?.message).toBe('The compression process has been aborted.');
+        expect(compressor.aborted).toBe(true);
+        expect(compressor.url).toBeNull();
+        expect(compressor.reader).toBeUndefined();
+      }
     });
 
     it('Stops listening to the signal once settled', async () => {
