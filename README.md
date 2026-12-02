@@ -4,7 +4,7 @@
 
 Modernized, optimized, and maintained fork of [Fengyuan Chen’s Compressor.js](https://github.com/fengyuanchen/compressorjs).
 
-A JavaScript image compressor and converter. Uses the browser’s native [HTMLCanvasElement.toBlob()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob) method to do the compression work, which means it is **lossy compression**, **asynchronous**, and has **different compression effects in different browsers**. Generally use this to precompress an image on the client side before uploading it.
+A JavaScript image compressor and converter. Uses the browser’s native [`HTMLCanvasElement.toBlob()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob) method to do the compression work, which means it is **lossy compression**, **asynchronous**, and has **different compression effects in different browsers**. Generally use this to precompress an image on the client side before uploading it.
 
 ## Table of Contents
 
@@ -17,7 +17,7 @@ A JavaScript image compressor and converter. Uses the browser’s native [HTMLCa
 
 ## Migrating From Compressor.js
 
-Change the package name from `compressorjs` to `compressorjs-next` in your package.json and imports (`import Compressor from 'compressorjs-next'`).
+Change the package from `compressorjs` to `compressorjs-next` in your package.json and imports (`import Compressor from 'compressorjs-next'`).
 
 The API is otherwise the same, with the following exceptions (see [the changelog](https://github.com/j9t/compressorjs-next/blob/main/CHANGELOG.md) for the full history):
 
@@ -218,7 +218,7 @@ The quality of the output image. It must be a number between `0` and `1`. If thi
 
 **Note:** This option is only available for `image/jpeg` and `image/webp` images.
 
-> Check out the documentation of the [HTMLCanvasElement.toBlob()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob) method for more detail.
+(For more details, consult the documentation for [`HTMLCanvasElement.toBlob()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob).)
 
 **Examples:**
 
