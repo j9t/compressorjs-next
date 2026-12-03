@@ -88,7 +88,7 @@
   },
   "scripts": {
     "build": "rollup -c",
-    "build:site": "vite build --base /compressorjs-next/ && html-minifier --input-dir=site/build --output-dir=site/build --preset comprehensive",
+    "build:site": "vite build --base /compressorjs-next/ && html-minifier --input-dir=site/build --output-dir=site/build --preset comprehensive --no-remove-attribute-quotes --no-remove-optional-tags",
     "clean": "node --input-type=module --eval \"import {rmSync} from 'fs';rmSync('dist',{recursive:true,force:true})\"",
     "compress": "terser dist/compressor.esm.js -o dist/compressor.esm.min.js -c -m --module --comments /^!/ --source-map \"content='dist/compressor.esm.js.map',url='compressor.esm.min.js.map'\"",
     "dev": "vite",
