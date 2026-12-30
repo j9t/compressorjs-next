@@ -23,7 +23,7 @@
     "bootstrap": "^5.3.9",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
-    "html-minifier": "^5.5.3",
+    "html-minifier": "^5.7.0",
     "husky": "^9.1.7",
     "playwright": "^1.65.2",
     "publint": "^0.3.25",
